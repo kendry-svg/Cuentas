@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.kendry_svg.twa",
+        "sha256_cert_fingerprints": ["35:51:26:41:FB:C7:B5:A5:97:E0:3F:90:42:9D:B1:18:06:2F:19:43:7B:92:A4:5B:DE:C2:C8:1D:72:37:D6:DB"]
+      }
+    }]
