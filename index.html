@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Finanzas Visuales</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="launchericon-192x192.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="ui-mockup-v2">
   <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
 
   <!-- BANNER DE ACTUALIZACIÓN PWA -->
@@ -59,7 +59,7 @@
     </div>
   </aside>
 
-  <header class="topbar">
+  <header class="topbar topbar-compact">
     <div class="topbar-title">
       <button id="btn-abrir-menu" class="btn-icon" type="button" aria-label="Abrir menú">☰</button>
       <h1 data-i18n="app_title">Finanzas Visuales</h1>
@@ -105,24 +105,22 @@
     </div>
   </header>
 
-  <!-- VISTA 1: INICIO -->
-  <main id="view-inicio" class="container app-view">
-    <section class="panel">
-      <div class="panel-header">
-        <h2 data-i18n="step1_title">1. Arrastra un ingreso</h2>
-        <button id="btn-registrar-ingreso" class="btn btn-secondary" type="button" data-i18n="btn_add_income">+ Cobro</button>
+  <!-- VISTA 1: INICIO (INGRESOS FIJOS + GASTOS DESPLAZABLES) -->
+  <main id="view-inicio" class="container app-view flow-viewport">
+    <section class="panel panel-sticky-ingresos" aria-label="Ingresos">
+      <div class="panel-header panel-header-minimal">
+        <h2 data-i18n="step1_title">Ingresos</h2>
+        <button id="btn-registrar-ingreso" class="btn btn-secondary btn-pill-mini" type="button" data-i18n="btn_add_income">+ Cobro</button>
       </div>
-      <p class="hint" data-i18n="step1_hint">Toca un ingreso para ver el cierre del mes anterior; arrastra hacia una categoría para gastar, o mantén pulsado para editar/eliminar.</p>
-      <div id="ingresos-list" class="grid-icons"></div>
+      <div id="ingresos-list" class="grid-icons grid-ingresos-fijos" data-slot-plus="income"></div>
     </section>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2 data-i18n="step2_title">2. Gastos del mes</h2>
-        <button id="btn-nueva-categoria" class="btn btn-primary" type="button" data-i18n="btn_nueva">+ Nueva</button>
+    <section class="panel panel-scroll-gastos" aria-label="Gastos del mes">
+      <div class="panel-header panel-header-minimal">
+        <h2 data-i18n="step2_title">Gastos del mes</h2>
+        <button id="btn-nueva-categoria" class="btn btn-primary hidden" type="button" data-i18n="btn_nueva">+ Nueva</button>
       </div>
-      <p class="hint" data-i18n="step2_hint">Toca una categoría para ver y editar sus gastos del mes; mantén pulsado para editar o eliminar.</p>
-      <div id="gastos-list" class="grid-icons"></div>
+      <div id="gastos-list" class="grid-icons grid-gastos-4col" data-slot-plus="expense"></div>
     </section>
   </main>
 
