@@ -41,10 +41,10 @@ const traducciones = {
     ingresos: 'Ingresos',
     gastos: 'Gastos',
     saldo: 'Saldo',
-    step1_title: '1. Arrastra un ingreso',
+    step1_title: 'Ingresos',
     btn_add_income: '+ Cobro',
     step1_hint: 'Toca un ingreso para ver el cierre del mes anterior; arrastra hacia una categoría para gastar, o mantén pulsado para editar/eliminar.',
-    step2_title: '2. Gastos del mes',
+    step2_title: 'Gastos del mes',
     step2_hint: 'Toca una categoría para ver y editar sus gastos del mes; mantén pulsado para editar o eliminar.',
     btn_nueva: '+ Nueva',
     rec_title: '🔁 Gastos recurrentes / fijos',
@@ -101,10 +101,10 @@ const traducciones = {
     ingresos: 'Income',
     gastos: 'Expenses',
     saldo: 'Balance',
-    step1_title: '1. Drag an income',
+    step1_title: 'Income',
     btn_add_income: '+ Income',
     step1_hint: 'Tap an income to inspect last month closing; drag to a category to spend, or long-press to edit/delete.',
-    step2_title: '2. Monthly expenses',
+    step2_title: 'Monthly expenses',
     step2_hint: 'Tap a category to view and edit this month expenses; long-press to edit or delete.',
     btn_nueva: '+ New',
     rec_title: '🔁 Recurring / fixed expenses',
@@ -835,6 +835,25 @@ function detectarCategoriaBajoPunto(x, y) {
   return null;
 }
 
+function crearSlotMas(tipo) {
+  const esIngreso = tipo === 'ingreso';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = esIngreso ? 'slot-mas-ingreso' : 'slot-mas-gasto';
+  btn.setAttribute('aria-label', esIngreso ? 'Agregar categoría de ingreso' : 'Agregar categoría de gasto');
+  btn.innerHTML = `
+    <span class="slot-mas-simbolo">+</span>
+    <span class="slot-mas-texto">Nueva</span>
+  `;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ocultarAccionesTarjetas();
+    if (esIngreso) abrirModalIngreso(null);
+    else abrirModalCategoria(null);
+  });
+  return btn;
+}
+
 function renderIngresos() {
   const cont = document.getElementById('ingresos-list');
   cont.innerHTML = '';
@@ -938,6 +957,8 @@ function renderIngresos() {
     tile.addEventListener('pointercancel', finalizar);
     cont.appendChild(tile);
   });
+
+  cont.appendChild(crearSlotMas('ingreso'));
 }
 
 function renderGastos() {
@@ -997,6 +1018,8 @@ function renderGastos() {
     });
     cont.appendChild(tile);
   });
+
+  cont.appendChild(crearSlotMas('gasto'));
 }
 
 // --- MODAL DETALLE DE INGRESO (CIERRE HISTÓRICO MES ANTERIOR) ---
@@ -1617,31 +1640,59 @@ document.getElementById('form-recurrente')?.addEventListener('submit', (e) => {
 });
 
 const modalIngreso = document.getElementById('modal-ingreso');
-function abrirModalIngreso(ingId) {
-  const ing = estado.ingresos.find((i) => i.id === ingId);
-  if (!ing) return;
+function abrirModalIngreso(ingId = null) {
   editandoIngresoId = ingId;
-  const esExtra = ing.reiniciarEnCero || ing.tipo === 'extra';
-  document.getElementById('input-ing-nombre').value = ing.nombre;
-  document.getElementById('input-ing-icono').value = ing.icono;
-  document.getElementById('input-ing-tipo').value = esExtra ? 'extra' : 'base';
-  document.getElementById('input-ing-monto').value = esExtra ? 0 : Number(ing.montoBase || 0);
+  const heading = modalIngreso?.querySelector('h3');
+  if (ingId) {
+    const ing = estado.ingresos.find((i) => i.id === ingId);
+    if (!ing) return;
+    if (heading) heading.textContent = traducciones[estado.config?.idioma || 'es'].edit_income_title;
+    const esExtra = ing.reiniciarEnCero || ing.tipo === 'extra';
+    document.getElementById('input-ing-nombre').value = ing.nombre;
+    document.getElementById('input-ing-icono').value = ing.icono;
+    document.getElementById('input-ing-tipo').value = esExtra ? 'extra' : 'base';
+    document.getElementById('input-ing-monto').value = esExtra ? 0 : Number(ing.montoBase || 0);
+  } else {
+    if (heading) heading.textContent = 'Nueva fuente de ingreso';
+    document.getElementById('input-ing-nombre').value = '';
+    document.getElementById('input-ing-icono').value = '💵';
+    document.getElementById('input-ing-tipo').value = 'extra';
+    document.getElementById('input-ing-monto').value = '0';
+  }
   modalIngreso.classList.remove('hidden');
+  document.getElementById('input-ing-nombre')?.focus();
 }
 document.getElementById('btn-cancelar-ing')?.addEventListener('click', () => modalIngreso.classList.add('hidden'));
 document.getElementById('form-ingreso')?.addEventListener('submit', (e) => {
   e.preventDefault();
-  const ing = estado.ingresos.find((i) => i.id === editandoIngresoId);
-  if (ing) {
-    const tipo = document.getElementById('input-ing-tipo').value === 'extra' ? 'extra' : 'base';
-    const esExtra = tipo === 'extra';
-    ing.nombre = document.getElementById('input-ing-nombre').value.trim() || ing.nombre;
-    ing.icono = document.getElementById('input-ing-icono').value.trim() || '💰';
-    ing.tipo = tipo;
-    ing.reiniciarEnCero = esExtra;
-    ing.montoBase = esExtra ? 0 : Math.max(0, parseFloat(document.getElementById('input-ing-monto').value) || 0);
-    guardarEstado(); renderTodo();
+  const tipo = document.getElementById('input-ing-tipo').value === 'extra' ? 'extra' : 'base';
+  const esExtra = tipo === 'extra';
+  const nombre = document.getElementById('input-ing-nombre').value.trim();
+  const icono = document.getElementById('input-ing-icono').value.trim() || '💰';
+  const montoBase = esExtra ? 0 : Math.max(0, parseFloat(document.getElementById('input-ing-monto').value) || 0);
+
+  if (editandoIngresoId) {
+    const ing = estado.ingresos.find((i) => i.id === editandoIngresoId);
+    if (ing) {
+      ing.nombre = nombre || ing.nombre;
+      ing.icono = icono;
+      ing.tipo = tipo;
+      ing.reiniciarEnCero = esExtra;
+      ing.montoBase = montoBase;
+    }
+  } else if (nombre) {
+    const slug = nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ingreso';
+    estado.ingresos.push({
+      id: `${slug}-${Date.now()}`,
+      nombre,
+      icono,
+      tipo,
+      reiniciarEnCero: esExtra,
+      montoBase
+    });
   }
+  guardarEstado();
+  renderTodo();
   modalIngreso.classList.add('hidden');
 });
 
@@ -1661,6 +1712,7 @@ function abrirModalCategoria(catId = null) {
     document.getElementById('input-cat-monto').value = '0';
   }
   modalCategoria.classList.remove('hidden');
+  document.getElementById('input-cat-nombre')?.focus();
 }
 document.getElementById('btn-nueva-categoria')?.addEventListener('click', () => abrirModalCategoria(null));
 document.getElementById('btn-cancelar-cat')?.addEventListener('click', () => modalCategoria.classList.add('hidden'));
