@@ -1096,3 +1096,25 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
 #view-inicio .step-hint {
   display: none;
 }
+/* Línea sombreada divisoria entre Ingresos y Gastos del mes */
+#view-inicio .panel-sticky-ingresos {
+  position: relative;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+}
+
+#view-inicio .panel-sticky-ingresos::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.35) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
