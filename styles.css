@@ -1045,3 +1045,54 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
   gap: 8px;
   margin-top: 6px;
 }
+/* Ajuste visual hacia el mockup compacto */
+#view-inicio .panel,
+#view-inicio .panel-sticky-ingresos {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#ingresos-list .icon-tile,
+#gastos-list .icon-tile,
+.icon-tile.ingreso,
+.icon-tile.gasto {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px 2px;
+  border-radius: 12px;
+}
+
+.slot-mas-ingreso,
+.slot-mas-gasto {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px dashed rgba(148, 163, 184, 0.45) !important;
+  border-radius: 14px;
+}
+
+#gastos-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 6px;
+}
+
+#gastos-list .icon-label {
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+#gastos-list .icon-meta {
+  font-size: 0.7rem;
+}
+
+/* Ocultar textos de ayuda largos en Inicio para mantenerlo limpio */
+#view-inicio .hint,
+#view-inicio .step-hint {
+  display: none;
+}
