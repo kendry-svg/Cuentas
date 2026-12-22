@@ -165,10 +165,10 @@ body {
 
 .topbar {
   max-width: 1150px;
-  margin: 0 auto 16px;
+  margin: 0 auto 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .topbar-title {
@@ -233,20 +233,30 @@ body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 14px;
-  min-width: 115px;
+  padding: 9px 12px;
+  min-width: 0;
+}
+
+@media (min-width: 560px) {
+  .card {
+    padding: 10px 14px;
+    min-width: 115px;
+  }
 }
 
 .card span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--muted);
 }
 
 .card strong {
-  font-size: 1.02rem;
+  font-size: 0.95rem;
   display: block;
   margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-saldo-top {
@@ -307,7 +317,7 @@ body {
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 16px;
+  gap: 12px;
 }
 
 @media (min-width: 900px) {
@@ -321,7 +331,7 @@ body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px;
 }
 
 .panel-header {
@@ -329,8 +339,22 @@ body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  gap: 10px;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.panel-header h2 {
+  font-size: 1rem;
+}
+
+.panel-header-minimal {
+  margin-bottom: 8px;
+}
+
+.btn-pill-mini {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
 }
 
 .filters-bar {
@@ -356,6 +380,7 @@ body {
   margin: 6px 0 12px;
 }
 
+/* Grillas base */
 .grid-icons {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -366,6 +391,148 @@ body {
   .grid-icons {
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 12px;
+  }
+}
+
+/* Layout mockup v2: ingresos fijos arriba + gastos desplazables en 4 columnas */
+body.ui-mockup-v2 {
+  padding: 10px;
+  padding-bottom: 16px;
+}
+
+body.ui-mockup-v2 .flow-viewport {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100dvh - 154px);
+  overflow: hidden;
+}
+
+body.ui-mockup-v2 .panel-sticky-ingresos {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+
+body.ui-mockup-v2 .panel-scroll-gastos {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+body.ui-mockup-v2 .grid-gastos-4col {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos .icon-tile {
+  padding: 8px 4px;
+  min-height: 78px;
+  border-radius: 11px;
+  touch-action: none;
+}
+
+body.ui-mockup-v2 .grid-gastos-4col .icon-tile {
+  padding: 8px 4px;
+  min-height: 74px;
+  border-radius: 11px;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos .icon-symbol,
+body.ui-mockup-v2 .grid-gastos-4col .icon-symbol {
+  font-size: 1.35rem;
+  margin: 2px 0;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos .icon-label,
+body.ui-mockup-v2 .grid-gastos-4col .icon-label {
+  font-size: 0.7rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos .icon-meta,
+body.ui-mockup-v2 .grid-gastos-4col .icon-meta {
+  font-size: 0.64rem;
+}
+
+body.ui-mockup-v2 .grid-ingresos-fijos .icon-submeta,
+body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
+  font-size: 0.58rem;
+}
+
+/* Slots '+' para crear categorías directamente en la grilla */
+.slot-mas-ingreso,
+.slot-mas-gasto {
+  background: transparent;
+  border: 1.5px dashed var(--border);
+  border-radius: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 74px;
+  padding: 8px 4px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.slot-mas-ingreso:hover,
+.slot-mas-gasto:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.slot-mas-ingreso .slot-mas-simbolo,
+.slot-mas-gasto .slot-mas-simbolo {
+  font-size: 1.45rem;
+  line-height: 1;
+  font-weight: 300;
+}
+
+.slot-mas-ingreso .slot-mas-texto,
+.slot-mas-gasto .slot-mas-texto {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  body.ui-mockup-v2 {
+    padding: 20px;
+  }
+
+  body.ui-mockup-v2 .flow-viewport {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: start;
+    gap: 20px;
+    height: auto;
+    overflow: visible;
+  }
+
+  body.ui-mockup-v2 .panel-scroll-gastos {
+    overflow: visible;
+  }
+
+  body.ui-mockup-v2 .grid-gastos-4col {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
