@@ -1,12 +1,12 @@
-const CACHE_NAME = 'finanzas-visuales-v2';
+const CACHE_NAME = 'finanzas-visuales-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './launchericon-192x192.png',
+  './launchericon-512x512.png'
 ];
 
 self.addEventListener('install', (event) => {
