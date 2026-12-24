@@ -1,7 +1,7 @@
 {
   "id": "/Cuentas/",
-  "name": "Finanzas Visuales",
-  "short_name": "Finanzas",
+  "name": "Flujo de caja",
+  "short_name": "Flujo",
   "description": "App de finanzas con drag & drop táctil, estadísticas mensuales y flujo diario",
   "start_url": "/Cuentas/",
   "scope": "/Cuentas/",
@@ -23,7 +23,7 @@
       "purpose": "any"
     },
     {
-      "src": "./launchericon-512x512.png",
+      "src": "./icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
