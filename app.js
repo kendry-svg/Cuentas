@@ -2,6 +2,8 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import {
   getAuth,
   GoogleAuthProvider,
+  setPersistence,
+  browserLocalPersistence,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -34,7 +36,7 @@ const STORAGE_KEY = 'finanzas_drag_drop_mobile_v3';
 
 const traducciones = {
   es: {
-    app_title: 'Finanzas Visuales',
+    app_title: 'Flujo de caja',
     install_app: 'Instalar app',
     login_google: 'Iniciar con Google',
     logout_google: 'Cerrar sesión',
@@ -63,6 +65,7 @@ const traducciones = {
     cfg_theme: 'Tema visual',
     cfg_lang: 'Idioma',
     cfg_currency: 'Moneda',
+    cfg_cols: 'Columnas de gastos (tamaño de íconos)',
     cfg_budget_warn: 'Resaltar categorías que superan su monto asignado',
     cfg_reset_title: 'Restablecer datos locales',
     cfg_reset_hint: 'Vuelve categorías y montos a los valores iniciales.',
@@ -94,7 +97,7 @@ const traducciones = {
     btn_edit_cat: 'Editar categoría'
   },
   en: {
-    app_title: 'Visual Finances',
+    app_title: 'Cash Flow',
     install_app: 'Install app',
     login_google: 'Sign in with Google',
     logout_google: 'Sign out',
@@ -123,6 +126,7 @@ const traducciones = {
     cfg_theme: 'Theme',
     cfg_lang: 'Language',
     cfg_currency: 'Currency',
+    cfg_cols: 'Expense columns (icon size)',
     cfg_budget_warn: 'Highlight categories exceeding their assigned budget',
     cfg_reset_title: 'Reset local data',
     cfg_reset_hint: 'Restore default categories and amounts.',
@@ -188,6 +192,7 @@ const estadoInicial = {
     tema: 'dark',
     idioma: 'es',
     moneda: 'PEN',
+    colsGastos: 4,
     alertaPresupuesto: true
   },
   ingresos: [
@@ -212,6 +217,11 @@ const estadoInicial = {
 
 function clonarEstadoInicial() {
   return JSON.parse(JSON.stringify(estadoInicial));
+}
+
+function normalizarColsGastos(val) {
+  const n = Number(val);
+  return [2, 3, 4, 5].includes(n) ? n : 4;
 }
 
 function normalizarEstado(rawObj) {
@@ -240,6 +250,7 @@ function normalizarEstado(rawObj) {
       tema: rawObj.config?.tema === 'light' ? 'light' : 'dark',
       idioma: rawObj.config?.idioma === 'en' ? 'en' : 'es',
       moneda: ['PEN', 'USD', 'EUR'].includes(rawObj.config?.moneda) ? rawObj.config.moneda : 'PEN',
+      colsGastos: normalizarColsGastos(rawObj.config?.colsGastos),
       alertaPresupuesto: rawObj.config?.alertaPresupuesto !== false
     },
     ingresos: ingresosNorm,
@@ -299,7 +310,15 @@ const LONG_PRESS_MS = 450;
 const MOVE_CANCEL_PX = 10;
 let tarjetaAccionesActiva = null;
 
-// --- ARRASTRE MANUAL (NO SE ACUMULA SOLO NI INVENTA 2000) ---
+function aplicarColumnasGastos(cols) {
+  const n = normalizarColsGastos(cols);
+  estado.config.colsGastos = n;
+  document.documentElement.style.setProperty('--cols-gastos', String(n));
+  const select = document.getElementById('cfg-cols-gastos');
+  if (select) select.value = String(n);
+}
+
+// --- ARRASTRE MANUAL ---
 function calcularCierreHistoricoMes(mesYYYYMM) {
   const cobrosMes = estado.ingresosReales.filter((r) => (r.fechaISO || '').startsWith(mesYYYYMM));
   const gastosMes = estado.movimientos.filter((m) => (m.fechaISO || '').startsWith(mesYYYYMM));
@@ -373,7 +392,7 @@ document.getElementById('btn-recargar-app')?.addEventListener('click', () => {
   }
 });
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
   let refrescando = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (refrescando) return;
@@ -502,6 +521,8 @@ function aplicarPreferenciasVisuales() {
   document.documentElement.lang = idioma;
   document.body.classList.toggle('theme-light', tema === 'light');
 
+  aplicarColumnasGastos(estado.config?.colsGastos || 4);
+
   const badge = document.getElementById('mes-activo-badge');
   if (badge) badge.textContent = `Mes: ${mesActualISO()}`;
 
@@ -547,7 +568,7 @@ document.getElementById('btn-deshacer')?.addEventListener('click', () => {
   if (undoTimer) clearTimeout(undoTimer);
 });
 
-// --- ACCIONES DEL ARRASTRE (NO TOCAN EL HISTORIAL) ---
+// --- ACCIONES DEL ARRASTRE ---
 document.getElementById('btn-arrastre-traer')?.addEventListener('click', () => {
   const sobrante = obtenerSobranteMesAnterior();
   if (sobrante <= 0) {
@@ -607,7 +628,7 @@ document.getElementById('btn-arrastre-borrar')?.addEventListener('click', () => 
   });
 });
 
-// --- MODAL CONFIRMACIÓN INTELIGENTE ---
+// --- MODAL CONFIRMACIÓN ---
 const modalConfirm = document.getElementById('modal-confirmar');
 let confirmCallback = null;
 
@@ -630,25 +651,62 @@ document.getElementById('btn-confirm-aceptar')?.addEventListener('click', () => 
   if (fn) fn();
 });
 
-// --- BARRA LATERAL ---
+// --- NAVEGACIÓN (DRAWER + BOTTOM-NAV) ---
 const drawer = document.getElementById('sidebar-drawer');
 const backdrop = document.getElementById('drawer-backdrop');
 
 function abrirMenu() { drawer?.classList.add('open'); backdrop?.classList.remove('hidden'); }
 function cerrarMenu() { drawer?.classList.remove('open'); backdrop?.classList.add('hidden'); }
 
+function normalizarVista(vista) {
+  const alias = {
+    flujo: 'estadisticas',
+    categorias: 'inicio',
+    config: 'configuracion'
+  };
+  return alias[vista] || vista;
+}
+
 function cambiarVista(vista) {
-  vistaActiva = vista;
-  document.querySelectorAll('.app-view').forEach((sec) => sec.classList.toggle('hidden', sec.id !== `view-${vista}`));
-  document.querySelectorAll('.nav-item').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === vista));
+  const canon = normalizarVista(vista);
+  vistaActiva = canon;
+
+  document.querySelectorAll('.app-view').forEach((sec) => {
+    sec.classList.toggle('hidden', sec.id !== `view-${canon}`);
+  });
+
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.view === canon);
+  });
+
+  document.querySelectorAll('.bottom-nav button[data-view]').forEach((btn) => {
+    const raw = btn.dataset.view;
+    const isMatch =
+      (vista === 'categorias' && raw === 'categorias') ||
+      (vista !== 'categorias' && normalizarVista(raw) === canon);
+    btn.classList.toggle('is-active', isMatch);
+  });
+
   cerrarMenu();
-  if (vista === 'estadisticas') renderGraficos();
+
+  if (vista === 'categorias') {
+    document.getElementById('gastos-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  if (canon === 'estadisticas') {
+    renderGraficos();
+  }
 }
 
 document.getElementById('btn-abrir-menu')?.addEventListener('click', abrirMenu);
 document.getElementById('btn-cerrar-menu')?.addEventListener('click', cerrarMenu);
 backdrop?.addEventListener('click', cerrarMenu);
 document.querySelectorAll('.nav-item').forEach((btn) => btn.addEventListener('click', () => cambiarVista(btn.dataset.view)));
+
+document.querySelector('.bottom-nav')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-view]');
+  if (!btn) return;
+  cambiarVista(btn.dataset.view);
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -660,18 +718,25 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// --- AUTH GOOGLE ---
+// --- AUTH GOOGLE (PERSISTENCIA LOCAL ESTRICTA) ---
 const btnLoginGoogle = document.getElementById('btn-login-google');
 const btnLogoutGoogle = document.getElementById('btn-logout-google');
 
 function mostrarAvisoAuth(mensaje) { if (authEstado) authEstado.textContent = mensaje; }
 
-getRedirectResult(auth).catch((err) => {
-  console.error('Error al completar redirect de Google:', err);
-  mostrarAvisoAuth(`Error de acceso: ${err.code || 'revisa dominio/cookies'}`);
+const persistenciaLista = setPersistence(auth, browserLocalPersistence).catch((err) => {
+  console.error('Error configurando persistencia local:', err);
+});
+
+persistenciaLista.then(() => {
+  getRedirectResult(auth).catch((err) => {
+    console.error('Error al completar redirect de Google:', err);
+    mostrarAvisoAuth(`Error de acceso: ${err.code || 'revisa dominio/cookies'}`);
+  });
 });
 
 btnLoginGoogle?.addEventListener('click', async () => {
+  await persistenciaLista;
   const esStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const esBrave = Boolean(navigator.brave && (await navigator.brave.isBrave?.().catch(() => false)));
   mostrarAvisoAuth('Conectando con Google...');
@@ -792,7 +857,7 @@ function eliminarCategoriaGasto(catId) {
   ejecutarBorradoCategoria(catId);
 }
 
-// --- RESUMEN SOLO MES ACTUAL + DESPLEGABLE ARRASTRE ---
+// --- RESUMEN ---
 function renderResumen() {
   const mesAct = mesActualISO();
   const baseMes = estado.ingresos
@@ -843,7 +908,7 @@ function crearSlotMas(tipo) {
   btn.setAttribute('aria-label', esIngreso ? 'Agregar categoría de ingreso' : 'Agregar categoría de gasto');
   btn.innerHTML = `
     <span class="slot-mas-simbolo">+</span>
-    <span class="slot-mas-texto">Nueva</span>
+    <span class="slot-mas-texto">Nueva cat.</span>
   `;
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1020,9 +1085,10 @@ function renderGastos() {
   });
 
   cont.appendChild(crearSlotMas('gasto'));
+  aplicarColumnasGastos(estado.config?.colsGastos || 4);
 }
 
-// --- MODAL DETALLE DE INGRESO (CIERRE HISTÓRICO MES ANTERIOR) ---
+// --- MODAL DETALLE DE INGRESO ---
 const modalDetalleIngreso = document.getElementById('modal-detalle-ingreso');
 
 function abrirModalDetalleIngreso(ingId) {
@@ -1534,6 +1600,7 @@ document.getElementById('input-importar-respaldo')?.addEventListener('change', a
 document.getElementById('select-tema')?.addEventListener('change', (e) => { estado.config.tema = e.target.value === 'light' ? 'light' : 'dark'; guardarEstado(); aplicarPreferenciasVisuales(); renderGraficos(); });
 document.getElementById('select-idioma')?.addEventListener('change', (e) => { estado.config.idioma = e.target.value === 'en' ? 'en' : 'es'; guardarEstado(); renderTodo(); });
 document.getElementById('select-moneda')?.addEventListener('change', (e) => { estado.config.moneda = ['PEN', 'USD', 'EUR'].includes(e.target.value) ? e.target.value : 'PEN'; guardarEstado(); renderTodo(); });
+document.getElementById('cfg-cols-gastos')?.addEventListener('change', (e) => { aplicarColumnasGastos(e.target.value); guardarEstado(); });
 document.getElementById('check-alerta-presupuesto')?.addEventListener('change', (e) => { estado.config.alertaPresupuesto = Boolean(e.target.checked); guardarEstado(); renderGastos(); });
 document.getElementById('btn-restablecer-datos')?.addEventListener('click', () => {
   const cfg = { ...estado.config };
