@@ -8,6 +8,7 @@
   --accent-hover: #16a34a;
   --border: #475569;
   --danger: #f87171;
+  --cols-gastos: 4;
 }
 
 body.theme-light {
@@ -34,7 +35,7 @@ body {
   background: var(--bg);
   color: var(--text);
   padding: 14px;
-  padding-bottom: 84px;
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -72,7 +73,7 @@ body {
 }
 
 .undo-toast {
-  bottom: 18px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
 .drawer-backdrop {
@@ -86,7 +87,9 @@ body {
   position: fixed;
   top: 0;
   left: 0;
-  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   width: min(300px, 85vw);
   background: var(--panel);
   border-right: 1px solid var(--border);
@@ -95,12 +98,29 @@ body {
   transition: transform 0.22s ease;
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   gap: 14px;
 }
 
 .sidebar-drawer.open {
   transform: translateX(0);
+}
+
+.sidebar-drawer > nav,
+.sidebar-drawer .sidebar-nav,
+.sidebar-drawer .menu-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sidebar-drawer > :last-child,
+.sidebar-drawer .sidebar-footer,
+.sidebar-drawer .drawer-footer,
+.sidebar-drawer .drawer-auth {
+  flex-shrink: 0;
+  margin-top: auto;
 }
 
 .sidebar-header {
@@ -210,6 +230,7 @@ body {
 @media (min-width: 900px) {
   body {
     padding: 20px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
   .topbar {
     flex-direction: row;
@@ -380,7 +401,6 @@ body {
   margin: 6px 0 12px;
 }
 
-/* Grillas base */
 .grid-icons {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -394,17 +414,16 @@ body {
   }
 }
 
-/* Layout mockup v2: ingresos fijos arriba + gastos desplazables en 4 columnas */
 body.ui-mockup-v2 {
   padding: 10px;
-  padding-bottom: 16px;
+  padding-bottom: calc(78px + env(safe-area-inset-bottom));
 }
 
 body.ui-mockup-v2 .flow-viewport {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  height: calc(100dvh - 154px);
+  height: calc(100dvh - 210px);
   overflow: hidden;
 }
 
@@ -433,8 +452,8 @@ body.ui-mockup-v2 .grid-ingresos-fijos {
 
 body.ui-mockup-v2 .grid-gastos-4col {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(var(--cols-gastos, 4), minmax(0, 1fr));
+  gap: 8px 6px;
 }
 
 body.ui-mockup-v2 .grid-ingresos-fijos .icon-tile {
@@ -474,12 +493,11 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
   font-size: 0.58rem;
 }
 
-/* Slots '+' para crear categorías directamente en la grilla */
 .slot-mas-ingreso,
 .slot-mas-gasto {
-  background: transparent;
-  border: 1.5px dashed var(--border);
-  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.02) !important;
+  border: 1px dashed rgba(148, 163, 184, 0.45) !important;
+  border-radius: 14px;
   color: var(--muted);
   display: flex;
   flex-direction: column;
@@ -515,6 +533,7 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
 @media (min-width: 900px) {
   body.ui-mockup-v2 {
     padding: 20px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
   body.ui-mockup-v2 .flow-viewport {
@@ -531,17 +550,17 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
   }
 
   body.ui-mockup-v2 .grid-gastos-4col {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cols-gastos, 4), minmax(0, 1fr));
     gap: 10px;
   }
 }
 
 .icon-tile {
   position: relative;
-  background: var(--card);
-  border: 2px solid transparent;
+  background: transparent;
+  border: none;
   border-radius: 12px;
-  padding: 14px 8px 12px;
+  padding: 6px 2px;
   text-align: center;
   user-select: none;
   transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
@@ -554,7 +573,6 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
 .icon-tile.ingreso {
   cursor: grab;
   touch-action: none;
-  border-color: rgba(34, 197, 94, 0.4);
 }
 
 .icon-tile.ingreso:active {
@@ -562,17 +580,17 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
 }
 
 .icon-tile.gasto.drag-over {
-  border-color: var(--accent);
+  border: 2px solid var(--accent);
   background: rgba(34, 197, 94, 0.18);
   transform: scale(1.03);
 }
 
 .icon-tile.gasto.over-budget {
-  border-color: var(--danger);
+  border-bottom: 2px solid var(--danger);
 }
 
 .icon-tile.long-press-active {
-  border-color: var(--accent);
+  border: 2px solid var(--accent);
   transform: scale(0.98);
 }
 
@@ -585,19 +603,24 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
 
 .icon-label {
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
   display: block;
 }
 
 .icon-meta {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--muted);
   margin-top: 3px;
   display: block;
 }
 
 .icon-submeta {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--muted);
   margin-top: 2px;
   display: block;
@@ -1045,7 +1068,8 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
   gap: 8px;
   margin-top: 6px;
 }
-/* Ajuste visual hacia el mockup compacto */
+
+/* Mockup limpio */
 #view-inicio .panel,
 #view-inicio .panel-sticky-ingresos {
   background: transparent;
@@ -1055,66 +1079,83 @@ body.ui-mockup-v2 .grid-gastos-4col .icon-submeta {
   padding-right: 0;
 }
 
-#ingresos-list .icon-tile,
-#gastos-list .icon-tile,
-.icon-tile.ingreso,
-.icon-tile.gasto {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 6px 2px;
-  border-radius: 12px;
-}
-
-.slot-mas-ingreso,
-.slot-mas-gasto {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px dashed rgba(148, 163, 184, 0.45) !important;
-  border-radius: 14px;
-}
-
-#gastos-list {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 6px;
-}
-
-#gastos-list .icon-label {
-  font-size: 0.72rem;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-#gastos-list .icon-meta {
-  font-size: 0.7rem;
-}
-
-/* Ocultar textos de ayuda largos en Inicio para mantenerlo limpio */
 #view-inicio .hint,
 #view-inicio .step-hint {
   display: none;
 }
+
 /* Línea sombreada divisoria entre Ingresos y Gastos del mes */
 #view-inicio .panel-sticky-ingresos {
   position: relative;
-  margin-bottom: 18px;
-  padding-bottom: 18px;
+  margin-bottom: 20px;
+  padding-bottom: 22px;
 }
 
 #view-inicio .panel-sticky-ingresos::after {
   content: "";
   position: absolute;
-  left: 8%;
-  right: 8%;
+  left: 6%;
+  right: 6%;
   bottom: 0;
-  height: 1px;
+  height: 3px;
+  border-radius: 999px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(148, 163, 184, 0.35) 50%,
+    rgba(148, 163, 184, 0.55) 50%,
     transparent 100%
   );
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78);
+}
+
+/* Barra inferior fija con estilo de app */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1150;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+}
+
+body.theme-light .bottom-nav {
+  background: rgba(255, 255, 255, 0.96);
+  border-top-color: rgba(15, 23, 42, 0.12);
+}
+
+.bottom-nav button {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.bottom-nav-icon {
+  font-size: 1.05rem;
+  line-height: 1.1;
+}
+
+.bottom-nav button.is-active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.theme-light .bottom-nav button.is-active {
+  background: rgba(15, 23, 42, 0.07);
 }
