@@ -31,6 +31,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 const STORAGE_KEY = 'finanzas_drag_drop_mobile_v3';
 
@@ -492,7 +493,7 @@ async function sincronizarNube() {
   } catch (err) {
     console.error('Error al sincronizar con Firestore:', err);
     syncPendiente = true;
-    actualizarEstadoSync('Error al sincronizar');
+    actualizarEstadoSync(`Error sync (${err?.code || 'firestore'})`);
   }
 }
 
@@ -718,51 +719,88 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// --- AUTH GOOGLE (PERSISTENCIA LOCAL ESTRICTA) ---
+// --- AUTH GOOGLE (CHROME + BRAVE + PWA COMPATIBLE) ---
 const btnLoginGoogle = document.getElementById('btn-login-google');
 const btnLogoutGoogle = document.getElementById('btn-logout-google');
+let authOcupado = false;
 
-function mostrarAvisoAuth(mensaje) { if (authEstado) authEstado.textContent = mensaje; }
+function mostrarAvisoAuth(mensaje) {
+  if (authEstado) authEstado.textContent = mensaje;
+}
 
 const persistenciaLista = setPersistence(auth, browserLocalPersistence).catch((err) => {
   console.error('Error configurando persistencia local:', err);
+  mostrarAvisoAuth(`Persistencia: ${err?.code || 'revisa almacenamiento'}`);
 });
 
 persistenciaLista.then(() => {
-  getRedirectResult(auth).catch((err) => {
-    console.error('Error al completar redirect de Google:', err);
-    mostrarAvisoAuth(`Error de acceso: ${err.code || 'revisa dominio/cookies'}`);
-  });
+  getRedirectResult(auth)
+    .then((result) => {
+      if (result?.user) {
+        actualizarEstadoSync('Sesión restaurada');
+      }
+    })
+    .catch((err) => {
+      console.error('Error al completar redirect de Google:', err);
+      if (err?.code) {
+        mostrarAvisoAuth(`Error redirect: ${err.code}`);
+      }
+    });
 });
 
 btnLoginGoogle?.addEventListener('click', async () => {
-  await persistenciaLista;
-  const esStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  const esBrave = Boolean(navigator.brave && (await navigator.brave.isBrave?.().catch(() => false)));
-  mostrarAvisoAuth('Conectando con Google...');
-
-  if (esStandalone || esBrave) {
-    try { await signInWithRedirect(auth, googleProvider); return; } catch {}
-  }
+  if (authOcupado) return;
+  authOcupado = true;
+  btnLoginGoogle.disabled = true;
 
   try {
-    await signInWithPopup(auth, googleProvider);
+    await persistenciaLista;
+    mostrarAvisoAuth('Conectando con Google...');
+
+    // En Chrome y Brave (incluyendo PWA), signInWithPopup evita perder el estado
+    // de almacenamiento particionado que suele romper signInWithRedirect.
+    const cred = await signInWithPopup(auth, googleProvider);
+    if (cred?.user) {
+      usuarioActual = cred.user;
+      actualizarEstadoSync('Conectado');
+    }
   } catch (err) {
-    if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
-      mostrarAvisoAuth('Popup bloqueado; redirigiendo a Google...');
-      await signInWithRedirect(auth, googleProvider);
-      return;
+    console.error('Error en login con Google:', err);
+    const code = err?.code || 'error';
+
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/cancelled-popup-request' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      mostrarAvisoAuth('Redirigiendo a Google...');
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      } catch (redirErr) {
+        console.error('Error en fallback redirect:', redirErr);
+        mostrarAvisoAuth(`Error redirect: ${redirErr?.code || 'no disponible'}`);
+      }
+    } else if (code === 'auth/popup-closed-by-user') {
+      mostrarAvisoAuth('Ventana cerrada antes de completar');
+    } else if (code === 'auth/unauthorized-domain') {
+      mostrarAvisoAuth('Dominio no autorizado en Firebase');
+    } else {
+      mostrarAvisoAuth(`No se pudo iniciar sesión (${code})`);
     }
-    if (err.code === 'auth/unauthorized-domain') {
-      mostrarAvisoAuth('Dominio no autorizado en Firebase.');
-      return;
-    }
-    mostrarAvisoAuth(`No se pudo iniciar sesión (${err.code || 'error'}).`);
+  } finally {
+    authOcupado = false;
+    btnLoginGoogle.disabled = false;
   }
 });
 
 btnLogoutGoogle?.addEventListener('click', async () => {
-  try { await signOut(auth); } catch (err) { console.error(err); }
+  try {
+    await signOut(auth);
+  } catch (err) {
+    console.error('Error al cerrar sesión:', err);
+    mostrarAvisoAuth(`Error al salir (${err?.code || 'error'})`);
+  }
 });
 
 onAuthStateChanged(auth, async (user) => {
@@ -787,9 +825,12 @@ onAuthStateChanged(auth, async (user) => {
       await sincronizarNube();
     } catch (err) {
       console.error('Error al leer datos de Firestore:', err);
+      actualizarEstadoSync(`Sesión activa · error nube (${err?.code || 'permisos'})`);
     }
   } else {
-    if (authEstado) authEstado.textContent = 'Modo local (sin sesión)';
+    if (authEstado && !authEstado.textContent?.startsWith('Error')) {
+      authEstado.textContent = 'Modo local (sin sesión)';
+    }
     btnLoginGoogle?.classList.remove('hidden');
     btnLogoutGoogle?.classList.add('hidden');
   }
